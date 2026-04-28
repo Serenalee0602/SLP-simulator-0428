@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>언어재활 임상 시뮬레이터</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f2ec;--card:#fefdf8;--border:#e0dbd0;--text:#1a1816;--muted:#8a8278;
+  --accent:#2d5a3d;--accent-light:#e6f0e9;--accent2:#7a4a1e;--accent2-light:#f5ebe0;
+  --stage1:#2c5f82;--stage1-l:#e4eff7;--stage2:#7a5c14;--stage2-l:#f5edda;
+  --stage3:#5a3080;--stage3-l:#ede4f5;--sos:#b83232;--sos-l:#fce8e8;
+  --mission-done:#b0a898;--shadow:0 2px 16px rgba(0,0,0,0.07);
+  --radius:12px;
+}
+html,body{height:100%;font-family:'Noto Sans KR',sans-serif;font-size:14px;background:var(--bg);color:var(--text)}
+#root{display:flex;flex-direction:column;height:100%;min-height:600px}
+
+.screen{display:none;flex-direction:column;height:100%;overflow:hidden}
+.screen.active{display:flex}
+
+/* ── LOGIN ── */
+.login-bg{
+  flex:1;display:flex;align-items:center;justify-content:center;padding:2rem;
+  background:linear-gradient(135deg,#deeae1 0%,#f5f2ec 45%,#e8e0f0 100%);
+}
+.login-card{
+  background:var(--card);border:1.5px solid var(--border);border-radius:20px;
+  padding:2.5rem 2.75rem;width:100%;max-width:520px;
+  box-shadow:0 8px 48px rgba(45,90,61,0.13);
+}
+.login-logo{text-align:center;margin-bottom:2rem}
+.login-logo-icon{
+  width:54px;height:54px;background:var(--accent);border-radius:14px;
+  display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px;
+}
+.login-logo-icon svg{fill:none;stroke:#fff;stroke-width:2}
+.login-logo h1{font-family:'Noto Serif KR',serif;font-size:18px;font-weight:700;color:var(--accent);letter-spacing:-0.3px}
+.login-logo p{font-size:12px;color:var(--muted);margin-top:4px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:0.75rem}
+.form-row{margin-bottom:0.75rem}
+.form-row.full{grid-column:1/-1}
+.form-row label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.5px}
+.form-row input,.form-row select{
+  width:100%;padding:9px 11px;border:1.5px solid var(--border);border-radius:9px;
+  font-size:13px;background:var(--bg);color:var(--text);outline:none;
+  font-family:'Noto Sans KR',sans-serif;transition:border-color 0.2s,box-shadow 0.2s;
+}
+.form-row input:focus,.form-row select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(45,90,61,0.1)}
+.btn-primary{
+  width:100%;padding:11px;background:var(--accent);color:#fff;border:none;border-radius:10px;
+  font-size:14px;font-weight:700;cursor:pointer;margin-top:0.5rem;
+  font-family:'Noto Sans KR',sans-serif;letter-spacing:0.3px;transition:background 0.2s,transform 0.1s;
+}
+.btn-primary:hover{background:#24502f}
+.btn-primary:active{transform:scale(0.99)}
+
+/* ── CASE LIST ── */
+.case-header{
+  background:var(--card);border-bottom:1.5px solid var(--border);
+  padding:13px 22px;display:flex;align-items:center;justify-content:space-between;
+  box-shadow:0 1px 5px rgba(0,0,0,0.04);
+}
+.case-header-left{display:flex;align-items:center;gap:10px}
+.case-header h2{font-family:'Noto Serif KR',serif;font-size:15px;font-weight:700;color:var(--accent)}
+.user-badge{
+  font-size:11px;color:var(--muted);background:var(--bg);
+  padding:4px 11px;border-radius:20px;border:1px solid var(--border);
+}
+.case-list-body{flex:1;padding:1.5rem 1.75rem;overflow-y:auto}
+.case-list-body h3{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:1rem}
+.case-card{
+  background:var(--card);border:1.5px solid var(--border);border-radius:14px;
+  padding:1.25rem 1.5rem;margin-bottom:0.875rem;cursor:pointer;
+  transition:border-color 0.2s,box-shadow 0.2s,transform 0.15s;
+}
+.case-card:hover{border-color:var(--accent);box-shadow:0 4px 20px rgba(45,90,61,0.13);transform:translateY(-1px)}
+.case-card-top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.case-tag{font-size:10px;padding:3px 9px;border-radius:10px;font-weight:600;letter-spacing:0.2px}
+.tag-asperger{background:#e4eff7;color:#1a4870}
+.tag-adhd{background:#f5edda;color:#6b4c10}
+.tag-lang{background:#e6f0e9;color:#1e4a2a}
+.tag-id{background:#ede4f5;color:#4a2870}
+.case-card-name{font-size:15px;font-weight:700;color:var(--text)}
+.case-card-desc{font-size:12px;color:var(--muted);line-height:1.5}
+.case-card-stages{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.stage-chip{font-size:10px;padding:3px 9px;border-radius:8px;border:1px solid;font-weight:500}
+
+/* ── CHAT TOPBAR ── */
+.chat-topbar{
+  background:var(--card);border-bottom:1.5px solid var(--border);
+  padding:9px 16px;display:flex;align-items:center;gap:10px;
+  box-shadow:0 1px 4px rgba(0,0,0,0.05);flex-shrink:0;
+}
+.btn-back{
+  background:none;border:1.5px solid var(--border);border-radius:7px;
+  padding:5px 10px;font-size:12px;cursor:pointer;color:var(--muted);
+  font-family:'Noto Sans KR',sans-serif;transition:all 0.2s;white-space:nowrap;
+}
+.btn-back:hover{border-color:var(--accent);color:var(--accent)}
+.chat-case-title{font-size:13px;font-weight:700;color:var(--text);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stage-tabs{display:flex;gap:5px;flex-shrink:0}
+.stage-tab{
+  padding:5px 13px;border-radius:20px;font-size:11px;font-weight:600;
+  border:1.5px solid var(--border);cursor:pointer;background:var(--bg);color:var(--muted);
+  font-family:'Noto Sans KR',sans-serif;transition:all 0.2s;white-space:nowrap;
+}
+.stage-tab.active{color:#fff;border-color:transparent}
+.stage-tab[data-stage="1"].active{background:var(--stage1)}
+.stage-tab[data-stage="2"].active{background:var(--stage2)}
+.stage-tab[data-stage="3"].active{background:var(--stage3)}
+.stage-tab.locked{opacity:0.38;cursor:not-allowed}
+
+/* ── CHAT LAYOUT ── */
+.chat-layout{flex:1;display:grid;grid-template-columns:200px 1fr 240px;min-height:0;overflow:hidden}
+
+/* ── LEFT SIDEBAR ── */
+.chat-sidebar{
+  background:var(--card);border-right:1.5px solid var(--border);
+  overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:12px;
+}
+.sidebar-section{}
+.sidebar-title{
+  font-size:10px;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:0.8px;margin-bottom:7px;
+}
+.sidebar-info{
+  font-size:12px;color:var(--text);line-height:1.7;
+  background:var(--bg);border-radius:8px;padding:9px 10px;border:1px solid var(--border);
+  white-space:pre-wrap;
+}
+.test-btn{
+  display:block;width:100%;text-align:left;padding:7px 9px;
+  border:1px solid var(--border);border-radius:8px;background:var(--bg);
+  font-size:11px;color:var(--text);cursor:pointer;margin-bottom:4px;
+  font-family:'Noto Sans KR',sans-serif;transition:all 0.18s;line-height:1.4;
+}
+.test-btn:hover{background:var(--stage2-l);border-color:var(--stage2)}
+.test-btn.active{background:var(--stage2-l);border-color:var(--stage2);font-weight:600;color:var(--stage2)}
+.test-category-label{
+  font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;
+  letter-spacing:0.5px;margin:10px 0 4px;padding:0 2px;
+}
+.hint-box{
+  background:var(--accent2-light);border:1px solid #d4a870;border-radius:8px;
+  padding:10px 11px;font-size:11px;color:#5a3400;line-height:1.7;white-space:pre-wrap;
+}
+
+/* ── CHAT MAIN ── */
+.chat-main{display:flex;flex-direction:column;min-height:0;overflow:hidden;background:var(--bg)}
+.chat-messages{
+  flex:1;overflow-y:auto;padding:16px 18px;
+  display:flex;flex-direction:column;gap:10px;
+}
+.msg{display:flex;flex-direction:column;gap:3px;max-width:80%}
+.msg.user{align-self:flex-end;align-items:flex-end}
+.msg.bot,.msg.parent{align-self:flex-start;align-items:flex-start}
+.msg.system,.msg.info-center{align-self:center;align-items:center;max-width:94%}
+.msg.sos{align-self:flex-start;align-items:flex-start}
+.msg-label{font-size:10px;color:var(--muted);padding:0 4px}
+.msg-bubble{
+  padding:10px 14px;border-radius:13px;
+  font-size:13px;line-height:1.8;white-space:pre-wrap;word-break:break-word;
+}
+.msg.user .msg-bubble{background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+.msg.bot .msg-bubble,.msg.parent .msg-bubble{
+  background:var(--card);border:1.5px solid var(--border);color:var(--text);border-bottom-left-radius:4px;
+}
+.msg.system .msg-bubble{
+  background:var(--accent-light);border:1.5px solid #b8d4be;color:#1e4a2a;
+  font-size:12px;border-radius:10px;text-align:center;
+}
+.msg.sos .msg-bubble{background:var(--sos-l);border:1.5px solid #e8b0b0;color:#7a1f1f}
+.msg-info-box{
+  background:var(--stage1-l);border:1.5px solid #a8c8e0;border-radius:11px;
+  padding:13px 16px;font-size:12px;color:#1a3a52;line-height:1.85;white-space:pre-wrap;
+  max-width:90%;align-self:flex-start;
+}
+.msg-test-result-wrap{width:96%;margin:2px 0;align-self:flex-start}
+.msg-test-result-title{font-size:11px;font-weight:700;color:var(--stage2);margin-bottom:5px;padding:0 2px}
+.msg-test-result{
+  background:var(--stage2-l);border:1.5px solid #c8a840;border-radius:10px;
+  padding:13px 15px;font-size:12px;color:#4a3400;line-height:1.85;white-space:pre-wrap;width:100%;
+}
+.loading-dots{display:inline-flex;gap:4px;align-items:center;padding:2px 0}
+.loading-dots span{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:bounce 1.2s infinite}
+.loading-dots span:nth-child(2){animation-delay:0.2s}
+.loading-dots span:nth-child(3){animation-delay:0.4s}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
+
+/* ── INPUT AREA ── */
+.chat-input-area{
+  padding:12px 16px;background:var(--card);border-top:1.5px solid var(--border);
+  display:flex;gap:8px;align-items:flex-end;flex-shrink:0;
+}
+.chat-input{
+  flex:1;border:1.5px solid var(--border);border-radius:11px;padding:9px 13px;
+  font-size:13px;resize:none;min-height:40px;max-height:120px;background:var(--bg);
+  color:var(--text);outline:none;font-family:'Noto Sans KR',sans-serif;line-height:1.5;
+  transition:border-color 0.2s;
+}
+.chat-input:focus{border-color:var(--accent)}
+.btn-send{
+  background:var(--accent);color:#fff;border:none;border-radius:9px;
+  padding:9px 15px;font-size:13px;cursor:pointer;font-weight:700;white-space:nowrap;
+  font-family:'Noto Sans KR',sans-serif;transition:background 0.2s;
+}
+.btn-send:hover{background:#24502f}
+.btn-send:disabled{opacity:0.4;cursor:not-allowed}
+.btn-sos{
+  background:var(--sos);color:#fff;border:none;border-radius:9px;
+  padding:9px 12px;font-size:12px;cursor:pointer;font-weight:700;
+  font-family:'Noto Sans KR',sans-serif;transition:background 0.2s;white-space:nowrap;
+}
+.btn-sos:hover{background:#9e2828}
+.btn-sos:disabled{opacity:0.4;cursor:not-allowed}
+
+/* ── RIGHT PANEL ── */
+.chat-rightpanel{
+  background:var(--card);border-left:1.5px solid var(--border);
+  overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:14px;
+}
+.panel-section-title{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:7px}
+.progress-bar-wrap{height:5px;background:var(--border);border-radius:3px;margin-bottom:9px;overflow:hidden}
+.progress-bar{height:100%;border-radius:3px;transition:width 0.4s ease;background:var(--stage1)}
+.mission-item{
+  font-size:12px;padding:6px 0;display:flex;align-items:flex-start;gap:7px;
+  line-height:1.55;color:var(--text);border-bottom:1px solid var(--border);
+}
+.mission-item:last-child{border-bottom:none}
+.mission-item.done{color:var(--mission-done);text-decoration:line-through}
+.mission-num{
+  font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:50%;
+  background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center;
+  flex-shrink:0;margin-top:1px;transition:background 0.2s;
+}
+.mission-num.done{background:var(--mission-done)}
+.memo-box{
+  border:1.5px solid var(--border);border-radius:9px;width:100%;min-height:90px;
+  padding:9px 10px;font-size:12px;background:var(--bg);color:var(--text);
+  resize:vertical;font-family:'Noto Sans KR',sans-serif;outline:none;line-height:1.6;
+  transition:border-color 0.2s;
+}
+.memo-box:focus{border-color:var(--accent)}
+.btn-next-stage{
+  width:100%;padding:9px;background:var(--accent);color:#fff;border:none;border-radius:9px;
+  font-size:12px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;
+  transition:background 0.2s;
+}
+.btn-next-stage:hover{background:#24502f}
+
+/* ── STAGE 3 GOAL INPUT ── */
+.goal-wrap{padding:13px 16px;background:var(--card);border-top:1.5px solid var(--border);flex-shrink:0}
+.submitted-goals-list{margin-bottom:10px}
+.goal-set-item{
+  margin-bottom:8px;padding:10px 12px;background:var(--stage3-l);
+  border:1px solid #c4a8e0;border-radius:9px;
+}
+.goal-long-label{font-size:12px;font-weight:700;color:var(--stage3);margin-bottom:4px}
+.goal-short-label{font-size:11px;color:#5a3a80;margin-left:12px;line-height:1.6}
+.goal-input-row{display:flex;gap:8px;margin-bottom:8px;align-items:center}
+.goal-input-row input{
+  flex:1;border:1.5px solid var(--border);border-radius:8px;padding:7px 10px;
+  font-size:12px;background:var(--bg);color:var(--text);outline:none;
+  font-family:'Noto Sans KR',sans-serif;transition:border-color 0.2s;
+}
+.goal-input-row input:focus{border-color:var(--stage3)}
+.btn-add-short{
+  background:none;border:1.5px solid var(--stage3);color:var(--stage3);
+  border-radius:7px;padding:6px 10px;font-size:11px;cursor:pointer;white-space:nowrap;
+  font-family:'Noto Sans KR',sans-serif;transition:background 0.2s;
+}
+.btn-add-short:hover{background:var(--stage3-l)}
+.short-goals-area{margin-left:18px;display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.short-goal-row{display:flex;gap:6px;align-items:center}
+.short-goal-row input{
+  flex:1;border:1.5px solid var(--border);border-radius:7px;padding:6px 9px;
+  font-size:11px;background:var(--bg);color:var(--text);outline:none;
+  font-family:'Noto Sans KR',sans-serif;transition:border-color 0.2s;
+}
+.short-goal-row input:focus{border-color:var(--stage3)}
+.btn-rm{
+  background:none;border:none;color:var(--muted);cursor:pointer;
+  font-size:16px;line-height:1;padding:0 2px;transition:color 0.2s;
+}
+.btn-rm:hover{color:var(--sos)}
+.goal-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn-submit-goal{
+  background:var(--stage3);color:#fff;border:none;border-radius:8px;
+  padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;
+  font-family:'Noto Sans KR',sans-serif;transition:background 0.2s;
+}
+.btn-submit-goal:hover{background:#4a2870}
+.btn-finish-goals{
+  background:var(--stage2);color:#fff;border:none;border-radius:8px;
+  padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;
+  font-family:'Noto Sans KR',sans-serif;transition:background 0.2s;
+}
+.btn-finish-goals:hover{background:#624c10}
+
+/* ── MODAL ── */
+.modal-backdrop{
+  position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:1000;
+  display:flex;align-items:center;justify-content:center;padding:1.5rem;
+}
+.modal-backdrop.hidden{display:none}
+.modal-box{
+  background:var(--card);border-radius:16px;padding:2rem;
+  max-width:560px;width:100%;box-shadow:0 12px 48px rgba(0,0,0,0.2);
+  border:1.5px solid var(--border);max-height:80vh;overflow-y:auto;
+}
+.modal-title{font-family:'Noto Serif KR',serif;font-size:16px;font-weight:700;color:var(--accent);margin-bottom:1rem}
+.modal-body{font-size:13px;line-height:1.85;color:var(--text);white-space:pre-wrap}
+.modal-footer{margin-top:1.5rem;display:flex;justify-content:flex-end;gap:8px}
+.btn-modal-close{
+  background:var(--accent);color:#fff;border:none;border-radius:8px;
+  padding:8px 18px;font-size:13px;font-weight:700;cursor:pointer;
+  font-family:'Noto Sans KR',sans-serif;
+}
+
+/* ── CASE EDIT MODAL ── */
+.case-edit-section{margin-bottom:1.25rem}
+.case-edit-section label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:0.5px}
+.case-edit-section textarea{
+  width:100%;min-height:70px;padding:9px 11px;border:1.5px solid var(--border);border-radius:9px;
+  font-size:12px;background:var(--bg);color:var(--text);outline:none;resize:vertical;
+  font-family:'Noto Sans KR',sans-serif;line-height:1.6;transition:border-color 0.2s;
+}
+.case-edit-section textarea:focus{border-color:var(--accent)}
+.btn-modal-save{
+  background:var(--stage3);color:#fff;border:none;border-radius:8px;
+  padding:8px 18px;font-size:13px;font-weight:700;cursor:pointer;
+  font-family:'Noto Sans KR',sans-serif;
+}
+.btn-modal-secondary{
+  background:none;border:1.5px solid var(--border);color:var(--muted);border-radius:8px;
+  padding:8px 18px;font-size:13px;font-weight:600;cursor:pointer;
+  font-family:'Noto Sans KR',sans-serif;
+}
+.btn-edit-case{
+  background:none;border:1.5px solid var(--border);border-radius:7px;
+  padding:4px 10px;font-size:11px;cursor:pointer;color:var(--muted);
+  font-family:'Noto Sans KR',sans-serif;transition:all 0.2s;margin-left:auto;
+}
+.btn-edit-case:hover{border-color:var(--stage3);color:var(--stage3)}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+</style>
+</head>
+<body>
+<div id="root">
+
+<!-- ═══ SCREEN 1: LOGIN ═══ -->
+<div class="screen active" id="screen-login">
+  <div class="login-bg">
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="login-logo-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 9h8M8 13h5M12 21c4.97 0 9-4.03 9-9S16.97 3 12 3 3 7.03 3 12c0 1.54.39 2.99 1.07 4.26L3 21l4.74-1.07A8.955 8.955 0 0012 21z"/>
+          </svg>
+        </div>
+        <h1>언어재활 임상 시뮬레이터</h1>
+        <p>초보 언어재활사를 위한 케이스 스터디 학습 시스템</p>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>이름</label>
+          <input id="inp-name" placeholder="홍길동">
+        </div>
+        <div class="form-row">
+          <label>소속</label>
+          <input id="inp-org" placeholder="○○언어치료센터">
+        </div>
+        <div class="form-row">
+          <label>언어재활사 자격</label>
+          <select id="inp-qual">
+            <option value="">선택하세요</option>
+            <option>2급 언어재활사</option>
+            <option>대학원생</option>
+            <option>기타</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>임상 경력</label>
+          <select id="inp-career">
+            <option value="">선택하세요</option>
+          </select>
+        </div>
+        <div class="form-row full">
+          <label>Gemini API Key</label>
+          <input type="password" id="inp-apikey" placeholder="AIza...">
+        </div>
+      </div>
+      <button class="btn-primary" onclick="doLogin()">학습 시작하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SCREEN 2: CASE LIST ═══ -->
+<div class="screen" id="screen-cases">
+  <div class="case-header">
+    <div class="case-header-left">
+      <h2>임상 사례 목록</h2>
+    </div>
+    <span class="user-badge" id="user-badge"></span>
+  </div>
+  <div class="case-list-body">
+    <h3>Core 사례 — 클릭하여 학습 시작 / ✏️ 아이콘으로 단계별 내용 편집</h3>
+    <div id="case-list-items"></div>
+  </div>
+</div>
+
+<!-- ═══ SCREEN 3: CHAT ═══ -->
+<div class="screen" id="screen-chat">
+  <div class="chat-topbar">
+    <button class="btn-back" onclick="goBack()">← 목록</button>
+    <span class="chat-case-title" id="chat-case-title"></span>
+    <div class="stage-tabs">
+      <button class="stage-tab active" data-stage="1" onclick="handleStageTabClick(1)">1단계: 부모 면담</button>
+      <button class="stage-tab locked" data-stage="2" onclick="handleStageTabClick(2)">2단계: 검사 결과</button>
+      <button class="stage-tab locked" data-stage="3" onclick="handleStageTabClick(3)">3단계: 치료 목표</button>
+    </div>
+  </div>
+
+  <div class="chat-layout">
+    <!-- LEFT SIDEBAR -->
+    <div class="chat-sidebar" id="chat-sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-title">학습 목표</div>
+        <div class="sidebar-info" id="stage-goal-text"></div>
+      </div>
+      <div class="sidebar-section" id="test-list-section" style="display:none">
+        <div class="sidebar-title">검사 목록</div>
+        <div id="test-buttons"></div>
+      </div>
+      <div class="sidebar-section" id="stage3-sidebar-section" style="display:none">
+        <div class="sidebar-title">미션 힌트</div>
+        <div class="hint-box" id="stage3-hint-text"></div>
+      </div>
+    </div>
+
+    <!-- CHAT MAIN -->
+    <div class="chat-main" id="chat-main">
+      <div class="chat-messages" id="chat-messages"></div>
+
+      <!-- Stage 3 goal input -->
+      <div class="goal-wrap" id="goal-wrap" style="display:none">
+        <div class="submitted-goals-list" id="submitted-goals"></div>
+        <div id="active-goal-input">
+          <div class="goal-input-row">
+            <input id="inp-long-goal" placeholder="장기목표를 입력하세요...">
+            <button class="btn-add-short" onclick="addShortGoal()">+ 단기목표 추가</button>
+          </div>
+          <div class="short-goals-area" id="short-goals-list"></div>
+          <div class="goal-actions">
+            <button class="btn-submit-goal" onclick="submitGoalSet()">이 목표 제출</button>
+            <button class="btn-finish-goals" onclick="finishAllGoals()">전체 완료 → 보고서 생성</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chat input -->
+      <div class="chat-input-area" id="chat-input-area">
+        <textarea class="chat-input" id="chat-input" rows="1"
+          placeholder="질문을 입력하세요..."
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="btn-sos" id="btn-sos" onclick="doSOS()">🆘 SOS</button>
+        <button class="btn-send" id="btn-send" onclick="sendMessage()">전송</button>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="chat-rightpanel">
+      <div>
+        <div class="panel-section-title">미션 가이드</div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar" id="mission-progress"></div>
+        </div>
+        <div id="mission-list"></div>
+      </div>
+      <div>
+        <div class="panel-section-title">메모장</div>
+        <textarea class="memo-box" id="memo-box" placeholder="중요한 내용을 메모하세요..."></textarea>
+      </div>
+      <div id="stage-next-btn-wrap" style="display:none">
+        <button class="btn-next-stage" onclick="goNextStage()">다음 단계로 →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end root -->
+
+<!-- ═══ MODALS ═══ -->
+<!-- Generic info modal -->
+<div class="modal-backdrop hidden" id="modal-info">
+  <div class="modal-box">
+    <div class="modal-title" id="modal-info-title">알림</div>
+    <div class="modal-body" id="modal-info-body"></div>
+    <div class="modal-footer">
+      <button class="btn-modal-close" onclick="closeModal('modal-info')">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Case edit modal -->
+<div class="modal-backdrop hidden" id="modal-edit">
+  <div class="modal-box" style="max-width:640px">
+    <div class="modal-title" id="modal-edit-title">사례 편집</div>
+    <div id="modal-edit-body"></div>
+    <div class="modal-footer">
+      <button class="btn-modal-secondary" onclick="closeModal('modal-edit')">취소</button>
+      <button class="btn-modal-save" onclick="saveEdit()">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════
+// CASE DATA
+// ══════════════════════════════════════
+const CASES_DEFAULT = [
+  {
+    id:1, tag:'아스퍼거 증후군', tagClass:'tag-asperger',
+    name:'김이준', age:'6세 11개월 (초1)', gender:'남아',
+    desc:'아스퍼거 증후군 · 초등 1학년 남아 · 화용 및 언어표현 어려움',
+    givenInfo:'본 아동은 6세 11개월의 남아로, 현재 초등학교 1학년에 재학 중입니다. 2년 전 대학병원 신경정신과에서 아스퍼거증후군으로 진단받았습니다.',
+    questions:[
+      {
+        keywords:['운동','발달','기기','걷기','대소변','신체','앉기','서기','근육'],
+        label:'신체·운동 발달 연령 확인 (기기, 걷기, 대소변 등)',
+        a:'어머니 보고에 따르면 아동은 출생 후 지금까지 또래에 비해 키가 크고 좋은 신체 발달을 하였습니다. 9개월에 기기, 10개월에 앉기, 12개월에 서기, 13개월에 걷기 등 운동 발달도 또래와 비슷했습니다. 4살에 혼자 먹기, 5살에 혼자 입기, 4세 후반에 대소변 가리기 및 엄마와의 분리가 가능하여 사회성 발달도 또래와 비슷했습니다.'
+      },
+      {
+        keywords:['언어','말','낱말','단어','표현','문장','대화','첫말','조합'],
+        label:'언어 발달 이정표 확인 (첫 낱말, 두 낱말 조합 등)',
+        a:"첫 낱말은 '맘마'로 15개월 때 나타났으나, 활발한 말은 24개월에 시작하여 또래보다 약간 늦은 언어 발달을 하였습니다."
+      },
+      {
+        keywords:['친구','또래','사회','상호작용','관계','감정','스트레스','놀이'],
+        label:'사회성 및 또래 상호작용 특성',
+        a:'또래 관계에서 원활하지 못하여 스트레스를 많이 받으며, 겉으로는 활발하고 명랑해 보이지만 마음이 여리고 작은 말에도 상처받고 울기도 합니다.'
+      },
+      {
+        keywords:['청력','귀','이비인후과','청각','소리','청검','hearing'],
+        label:'청력 검사 이력 확인',
+        a:'1년에 1회씩 이비인후과에서 청력 검사를 실시했으며, 모두 정상적인 결과를 나타냈습니다.'
+      }
+    ],
+    observedInfo:`2. 진단 시 관찰된 결과 및 아동의 태도\n\n[아동의 태도]\n아동은 검사자에게 "어려운 거 하고 싶어요"라고 말하면서 비교적 지시에 잘 따랐으나, 시간이 지날수록 집중력이 떨어지면서 주변을 두리번거리거나 장난감에 관심을 보이고, 양말을 벗거나, 다른 주제의 이야기를 하는 등 산만한 모습을 보였습니다. "얼마나 남았어요?"라고 질문하며 검사도구를 넘겨보고, 한 문제마다 "맞아요?"라고 확인하는 모습도 보였습니다. 주의집중 시키면 곧바로 다시 집중하려고 노력하였습니다.\n\n[조음기관 및 유창성]\n육안으로 보았을 때 조음기관의 구조와 기능에는 특별한 이상이 관찰되지 않았으며, 비유창성이나 음성이상도 관찰되지 않았습니다.`,
+    tests:{
+      '공식검사':{
+        'REVT (수용·표현 어휘력)':'수용어휘 등가연령 7세 0~5개월(40%ile) → 정상발달\n표현어휘 등가연령 6세 0~5개월(10~20%ile) → 약간 지체\n특히 동사와 명사의 표현에 어려움이 있는 것으로 나타났습니다.',
+        '언어문제해결력 검사':'전체 34%ile → 정상범주\n원인이유 19%ile, 해결추론 48%ile, 단서추측 58%ile\n모두 정상범주에 속합니다.',
+        '구문의미 이해력 검사':'연령규준 11%ile (-1.25SD~-1.5SD)\n학년규준 6%ile (-1.5SD~-2SD)\n→ 또래 대비 구문 이해 능력이 지체된 것으로 나타났습니다.',
+        'U-TAP (조음·음운)':'낱말·문장 수준 모두 자음 정확도 100%\n낱말·문장 수준 모두 모음 정확도 90%\n→ 또래 대비 정상 범주에 속합니다.'
+      },
+      '비공식검사':{
+        '면담지':'부모 면담을 통한 배경정보 수집 완료 (1단계 참고)',
+        '자발화 분석':'MLU-c 2.73어절\nNDW 129, NTW 333, TTR 0.387\n4낱말 의미관계는 2회만 나타남\n행위자-배경-대상-행위 등 3세 이후 기대 형태 전혀 미출현\n문법형태소: 복수, 서술격, 피동/사동, 명령문, 청유문, 파행형 미출현\n대화기능: 주관적 진술-설명 20.43%, 주관적 진술-주장 17.20%로 높은 비율',
+        '개구리 이야기 이해·산출':'사실적 정보(LI) 50%(3/6), 텍스트 연결 추론(TC) 66.66%(4/6), 빠진 정보 추론(GF) 0%\n→ 또래 평균(LI 10.52, TC 9.82, GF 7.52) 대비 모든 영역에서 어려움\n이야기 산출: 도입 0점, 주제 1점, 구성 0점, 순서 2점\n명제 회상률 33.33% (또래 평균 60% 대비 낮음)',
+        '문법오류판단 과제':'총 30문항 중 정반응 4문항(13.33%)\n격조사, 시제, 피동/사동, 연결어미 이해 모두 어려움\n판단오류 19개(가장 많음)'
+      }
+    },
+    stage3:{
+      지시문:'아스퍼거 증후군의 특징 및 검사 결과를 참고로 하여, 장단기 치료 목표를 설정하여 보세요. 먼저, 첫 번째 장기목표와 단기목표를 작성해 주세요.',
+      미션:'아동은 표현어휘, 이야기 이해·산출, 문법 구조 이해·산출, 상위언어 능력에 어려움을 보입니다. 아스퍼거증후군은 기초 언어 능력보다 화용(대화규칙, 주제유지), 추론 구문, 학습어휘 측면에서 중재가 필요합니다.',
+      hint:'아스퍼거증후군은 지적장애를 동반하지 않는 고기능 ASD입니다. 기초 언어는 보존되나 화용(대화규칙, 주제유지)과 추론 구문, 어휘 표현에서 중재가 필요합니다.',
+      answer:`장기목표 1. 대화규칙(상대방 발화 도중 끼어들지 않기, 주제 유지)을 이해하고 회기당 2회 미만의 위반율로 적절히 사용할 수 있다.\n단기목표 1-1. 대화 상대자 발화 도중 한 회기당 2회 이상 끼어들지 않는다.\n단기목표 1-2. 주제에 벗어난 발화를 한 회기당 2회 미만으로 줄인다.\n\n장기목표 2. 초등 1학년 수준 어휘(명사·동사)를 80% 이상 산출할 수 있다.\n단기목표 2-1. 초등 1학년 수준 명사를 80% 이상 산출할 수 있다.\n단기목표 2-2. 초등 1학년 수준 동사를 80% 이상 산출할 수 있다.\n\n장기목표 3. 피동/사동 및 연결어미 포함 복문을 80% 이상 이해하고 표현할 수 있다.\n단기목표 3-1~5. 사동/피동 이해·표현, 인과/조건 연결어미 포함 구문 이해·표현\n\n장기목표 4. 초등 1학년 수준 이야기를 듣고 80% 이상 이해하여 표현할 수 있다.\n단기목표 4-1. 핵심 내용을 80% 이상 찾아낼 수 있다.\n단기목표 4-2. 사건 순서에 따라 80% 이상 표현할 수 있다.\n단기목표 4-3. 사실적/추론/빠진 정보 질문에 80% 이상 대답할 수 있다.`,
+      weakness:'구문 이해 능력(구문의미이해력 검사 11%ile), 이야기 이해·산출(빠진 정보 추론 0%), 문법오류판단(13.33%)이 가장 두드러진 약점 영역입니다.',
+      parentQ:'선생님, 저희 아이의 문제가 무엇인 것 같나요? 치료는 무엇을 우선적으로 계획 중이신지 자세하게 알려주세요.'
+    }
+  },
+  {
+    id:2, tag:'ADHD', tagClass:'tag-adhd',
+    name:'이서현', age:'7세 7개월 (학령기)', gender:'여아',
+    desc:'ADHD 진단 · 학령기 여아 · 수용어휘 및 화용·이야기 어려움',
+    givenInfo:'아동은 7세 7개월의 여아로 언어발달지체라는 주 호소 문제로 방문하였습니다.',
+    questions:[
+      {
+        keywords:['언어','말','표현','문장','조사','논리','지시','기억','이해','어려움'],
+        label:'주 호소 언어 문제 파악 (표현, 이해, 기억 등)',
+        a:'아동은 문장을 쓸 때 조사를 적절하게 사용하지 못하고, 자기의 의사표현을 논리적으로 하지 못하며, 두 가지 지시를 내릴 경우 뒤에 지시한 것을 기억하는 데 어려움을 보입니다.'
+      },
+      {
+        keywords:['병원','진단','약','복용','ADHD','주의력','유병','진단명'],
+        label:'유병 이력 및 약물 복용 여부',
+        a:'3개월 전(7세 4개월 당시) 신경정신과의 심리학적 평가로 ADHD(주의력 결핍 과잉행동장애)로 진단받았고 현재 약물 복용 중입니다.'
+      },
+      {
+        keywords:['친구','또래','관계','사회','학교','상호작용','설명','표현','소통'],
+        label:'사회적 상호작용 및 학교생활 특성',
+        a:'자신의 생각에 대해 정확하게 표현하거나 특정 대상/상황에 대해 구체적으로 설명하기에 어려움을 보입니다. 학교 생활에서도 자신의 생각이나 경험을 구체적으로 표현하기 어렵다는 경향이 있다고 합니다.'
+      },
+      {
+        keywords:['운동','발달','기기','걷기','신체','근육','임신','출산','건강'],
+        label:'신체·운동 발달 및 임신·출산 이력',
+        a:'임신 기간 동안 별다른 문제가 없었으며, 신체 및 운동발달에는 이상이 없었습니다.'
+      }
+    ],
+    observedInfo:`2. 진단 시 관찰된 결과 및 아동의 태도\n\n[아동의 태도]\n아동은 거부감 없이 치료실에 입실하였고 밝게 인사하며 곧바로 착석이 가능하였습니다. 모든 검사에 매우 협조적이고 적극적으로 임하였습니다. 아동의 목소리는 전반적으로 큰 편이었고 말의 속도가 빠른 편이었으며, 치료사의 질문이 모두 끝나기도 전에 대답하려는 모습이 관찰되었습니다. 또한 치료사의 질문에 대한 답을 하다가 주제를 이탈하여 다른 이야기를 하는 모습이 종종 관찰되었으며, 질문에 적절하지 않거나 엉뚱한 대답을 하는 모습도 관찰되었습니다.\n\n[말 운동기관 및 조음·유창성·음성]\n공식 검사는 실시하지 않았으나, 말 운동 능력에는 특이사항이 관찰되지 않았고, 특별한 조음오류나 유창성 및 음성 문제는 없었습니다. 다만 말속도가 빠르고 성급하게 말하려는 경향으로 인해 낱말의 반복이 나타나는 모습이 관찰되었습니다.`,
+    tests:{
+      '공식검사':{
+        'REVT (수용·표현 어휘력)':'수용어휘 10%ile 미만(-2SD) → 수용어휘 능력 발달 지체\n오류 총 9회: 명사 6/9, 동사 2/9, 형용사 1/9\n(예: 자매→형제, 식료품→게, 돛→돛단배, 해안→바닷가, 도표→표)\n\n표현어휘 50~60%ile → 정상발달\n오류 11개: 명사 5/11, 동사 4/11, 형용사 2/11',
+        '구문의미 이해력 검사':'연령규준 84%ile, 학년규준 88%ile → 정상발달',
+        '언어문제해결력 검사':'원인이유 52~63%ile, 해결추론 55~64%ile, 단서추측 61~75%ile\n전체 64~67%ile → 정상발달'
+      },
+      '비공식검사':{
+        '아동 화용언어 체크리스트(CPLC)':'완전한 문장종결에 어려움\n이야기 순서 및 인과관계 불명확, 완전한 에피소드 미출현\n대화체 직접 인용 경향\n주어·주격조사 생략\n대화 중 주제 반복 또는 갑자기 바꾸는 행동\n낱말·상황·이유·협상 등 구체적 설명 어려움\n타당한 이유대기, 언어적 협상 능력 어려움\n상호관계 있는 말(가져오다/가져가다 등) 표현 부족',
+        '이야기 이해·산출(은지의 주말 이야기)':'이해: 사실적 정보 9/12점, 텍스트 연결 추론 9/12점, 빠진 정보 추론 7/12점\n오류: 질문범위 오류가 가장 많음\n산출: 일이 일어난 순서 말하기 가능하나 많은 에피소드·핵심 낱말 누락\n인과관계와 문장종결에 어려움\n주어·격조사 생략 또는 왜곡',
+        '자발화 분석(자유대화)':'주제유지 68.8%, 주제확장 15%, 주제확장-이탈 11.3%, 주제개시 4.7%\n7번 이상 주고받기로 주제유지 가능\n특정 상황 설명 시 상대방이 이해하기 어려운 경우 있음\n(예: "며칠 전 체조(다리 찢기)는 너무 많이 잘했어요. 조금 못했어요")',
+        '부모 면담지':'말을 구체적으로 정확히 표현하는 데 어려움\n목소리 톤이 크고 높으며 속도가 빠름'
+      }
+    },
+    stage3:{
+      지시문:'ADHD의 특징과 언어평가 검사 결과를 참고로 하여, 장단기 치료 목표를 설정하여 보세요. 먼저, 첫 번째 장기목표와 단기목표를 설정해볼까요?',
+      미션:'아동은 수용어휘 능력, 접속사 및 연결어미 사용, 이야기 이해 및 산출에 어려움을 보입니다. 주 2회 이상 개별 언어치료가 권장됩니다.',
+      hint:'ADHD 아동은 수용어휘 지체, 이야기 표현의 인과관계 불명확, 연결어미·접속사 사용 오류, 화용적 설명 능력이 주요 중재 영역입니다.',
+      answer:`장기목표 1. 일상생활과 관련된 초등 1학년 수준 어휘를 80% 이상 정확하게 이해하고 표현할 수 있다.\n단기목표 1-1. 일상생활 어휘 80% 이상 이해·표현\n단기목표 1-2. 교과서 어휘 80% 이상 이해·표현\n단기목표 1-3. 목표 어휘 활용 짧은 글짓기 80% 이상\n\n장기목표 2. 초등 1학년 수준 이야기를 듣고 90% 이상 대답할 수 있다.\n단기목표 2-1. 사실적 정보 90% 이상 대답\n단기목표 2-2. 텍스트 연결 추론 90% 이상 대답\n단기목표 2-3. 빠진 정보 추론·감정추론 90% 이상 표현\n\n장기목표 3. 객관적 언급과 주관적 진술을 80% 이상 표현할 수 있다.\n단기목표 3-1. 대상의 객관적 언급 90% 이상\n단기목표 3-2. 대상의 주관적 진술 80% 이상\n\n장기목표 4. 연결어미·접속사를 사용하여 80% 이상 문장으로 표현할 수 있다.\n단기목표 4-1. 연결어미(-고, -지만, -면서 등) 80% 이상\n단기목표 4-2. 접속사(그래서, 왜냐하면 등) 80% 이상`,
+      weakness:'수용어휘 능력(10%ile 미만, -2SD)이 가장 두드러진 약점이며, 빠진 정보 추론(7/12점)과 이야기 산출의 인과관계 표현도 상대적으로 취약합니다.',
+      parentQ:'선생님, 저희 아이의 문제가 무엇인 것 같나요? 치료는 무엇을 우선적으로 계획 중이신지 자세하게 알려주세요.'
+    }
+  },
+  {
+    id:3, tag:'언어발달지연 (다문화)', tagClass:'tag-lang',
+    name:'박서담', age:'2세 11개월', gender:'남아',
+    desc:'다문화 아동 · 언어발달지연 · 표현·수용언어 지체, 명료도 저하',
+    givenInfo:'아동은 2세 11개월의 남아로 다문화 아동이며 언어발달지연이라는 주 호소 문제로 방문하였습니다.',
+    questions:[
+      {
+        keywords:['임신','출산','건강','폐렴','병','신체','체중','발육','크기'],
+        label:'임신·출산·건강 이력 확인 (폐렴, 발육 등)',
+        a:'아이가 폐렴을 앓았던 적은 있지만 이 외에는 큰 병을 앓거나 다른 특별한 문제는 없었습니다. 다만 또래에 비해 작고 마른 편입니다.'
+      },
+      {
+        keywords:['언어','말','낱말','첫','단어','발달','표현','늦','느려','형'],
+        label:'언어 발달 이정표 확인 (첫 낱말, 발달 속도)',
+        a:'돌 무렵 첫 낱말을 표현했지만, 이후 속도가 붙지 않았고 형과 비교해도 확실히 느린 편입니다.'
+      },
+      {
+        keywords:['의사소통','현재','친구','또래','발음','알아듣','명료','수줍','단어'],
+        label:'현재 의사소통 수준 및 명료도, 또래 관계',
+        a:'주로 한 단어로 표현하며, 가끔 두 단어로 문장을 말해요. 발음이 명확하지 않아 다른 사람들은 알아듣기 어렵습니다. 또래나 형과 어울리는 데 문제는 없지만, 조금 수줍음이 많습니다.'
+      },
+      {
+        keywords:['베트남','다문화','이중언어','외국어','집','언어환경','한국어','외국','부모'],
+        label:'다문화 환경의 이중언어 노출 수준 확인',
+        a:'집에서는 주로 한국어를 사용하고, 일 년에 한 달 정도는 베트남에 머무르며 지냅니다. 아이는 베트남어 인사말이나 간단한 단어 이외에는 잘 모르고, 이해하는 게 형에 비해 느린 것 같습니다.'
+      }
+    ],
+    observedInfo:`2. 진단 시 관찰된 결과 및 아동의 태도\n\n[아동의 태도]\n아동은 원하는 것을 요구하거나 거부할 수 있으며, 놀이활동에도 적극적이었습니다. 주변 그림책에 관심을 보였으며, 원하는 것이 있을 때 "이거, 이거"라고 말하거나 주로 낱말 수준으로 표현하였습니다. 함께 놀이, 지시 따르기, 차례 지키기를 잘 하였고, 하나의 사물이나 놀이에 집중하는 것도 문제가 없었습니다. 낱말의 명료도가 떨어져 다시 말해주기를 요구하면 얼버무리거나 다른 곳으로 가버리는 행동을 하였습니다. 평가 시 평가 도구에 관심을 보였으며 특별한 문제행동은 없었습니다.\n\n[조음기관 등]\n특별한 구조적 이상은 관찰되지 않았으며, 낱말 명료도가 전반적으로 낮아 전사가 어려운 경우가 있었습니다.`,
+    tests:{
+      '공식검사':{
+        'PRES (수용·표현언어 발달척도)':'수용언어 연령 29개월\n표현언어 연령 26개월, 백분위 2%ile',
+        'SELSI (영·유아 언어발달검사)':'수용언어 연령 21개월, 백분위 1%ile 이하\n표현언어 연령 17개월, 백분위 1%ile 이하\n→ 수용언어에 비해 표현언어에서 더 낮은 결과',
+        'K M-B CDI (맥아더-베이츠 의사소통발달평가)':'이해 어휘 362개, 표현 어휘 89개\n또래 대비 산출 어휘 수 적음\n주요 어휘: 의성어·의태어, 가족, 동물, 음식물 관련',
+        'U-TAP (조음·음운)':'/ㅅ/, /ㅈ/ 계열 → /ㄷ/ 계열로 대치\n어두 초성, 어중 초성, 어말 초성의 /ㄹ/ 음소 생략\n명료도 저하로 일부 어휘 전사 불가, 자음정확도 산출 불가'
+      },
+      '비공식검사':{}
+    },
+    stage3:{
+      지시문:'아동의 배경정보와 언어평가 검사 결과를 참고로 하여, 장단기 치료 목표를 설정하여 보세요. 먼저, 첫 번째 장기목표와 단기목표를 설정해볼까요?',
+      미션:'아동은 수용언어와 표현언어 능력, 말소리 명료도에 어려움을 보입니다. 아동의 연령이 말소리 발달 과정에 있음을 고려하여 어휘 습득과 문장 산출을 우선적으로 촉진하도록 주 2회 이상 개별 언어치료를 권장합니다.',
+      hint:'2세 11개월 아동의 경우 표현언어 17개월 수준으로 심한 지체를 보입니다. 어휘 확장 → 두 낱말 의미관계 → 세 낱말 문장 순으로 위계적 목표 설정이 필요합니다.',
+      answer:`장기목표 1. 일상생활에 필요한 어휘 80개를 이해하고 말할 수 있다.\n단기목표 1-1. 탈것 관련 어휘 10개를 90% 이상 말할 수 있다.\n단기목표 1-2. 먹는 것 관련 어휘 20개를 90% 이상 말할 수 있다.\n단기목표 1-3. 입는 것 관련 어휘 20개를 90% 이상 말할 수 있다.\n단기목표 1-4. 외부사물 관련 어휘 20개를 90% 이상 말할 수 있다.\n\n장기목표 2. 두 낱말 의미관계 문장을 이해하여 말할 수 있다.\n단기목표 2-1. 행위자-행위 문장을 이해하여 80% 이상 말할 수 있다.\n단기목표 2-2. 실체-서술 문장을 이해하여 80% 이상 말할 수 있다.\n단기목표 2-3. 대상-행위 문장을 이해하여 80% 이상 말할 수 있다.\n\n장기목표 3. 세 낱말 문장을 이해하고 말할 수 있다.\n단기목표 3-1. 주어-목적어-서술어 문장 80% 이상\n단기목표 3-2. 주어-부사어-서술어 문장 80% 이상\n단기목표 3-3. 부사어-목적어-서술어 문장 80% 이상`,
+      weakness:'표현언어(SELSI 17개월, 1%ile 이하)가 수용언어(21개월)에 비해 더 낮은 결과를 보이며, 말소리 명료도 저하로 자음정확도 산출이 불가한 점이 두드러진 약점입니다.',
+      parentQ:'선생님, 저희 아이의 문제가 무엇인 것 같나요? 치료는 무엇을 우선적으로 계획 중이신지 자세하게 알려주세요.'
+    }
+  },
+  {
+    id:4, tag:'지적장애 (다운증후군)', tagClass:'tag-id',
+    name:'유재현', age:'12세 4개월 (초5)', gender:'남아',
+    desc:'다운증후군 · 지적장애 2급 · 전반적 언어 지체, 조음 및 읽기 어려움',
+    givenInfo:'아동은 12세 4개월(만 11세 4개월)의 남아로 발음이 부정확하고 부족한 언어 이해 및 표현으로 인한 의사소통의 어려움을 주 호소 문제로 방문하였습니다. 아동은 다운증후군으로 지적장애 2급을 진단받았습니다.',
+    questions:[
+      {
+        keywords:['문제','어려움','발음','표현','읽기','쓰기','학교','의사소통','학습','현재'],
+        label:'주 호소 언어·의사소통 문제 파악 (발음, 읽기, 학교생활)',
+        a:'현재는 4~5어절의 간단한 복문 표현은 가능한데, 일상 대화에서는 3~4어절 문장을 주로 사용해요. 한글은 학교 입학 전에 떼어서 읽기랑 쓰기는 가능한데 받침이 어려운 글자는 헷갈리고, 읽고 이해하는 데 어려움이 있어요. 고집이 센 성격이고, 표현이랑 발음 문제로 학교에서 싸움이 나기도 하고 자신감이 부족해요.'
+      },
+      {
+        keywords:['임신','출산','발달','낱말','언어','기기','걷기','이정표','신체'],
+        label:'임신·출산·발달 과정 확인 (언어 이정표 등)',
+        a:'임신과 출산 과정에는 문제가 없었어요. 신체 발달은 또래보다 느린 편이었어요. 언어 발달도 또래보다 느려서 돌 이후에 첫 낱말로 "엄마"를 산출했어요. 2~3낱말 조합은 3~4세쯤 나타났고, 6세쯤에 질문이 많아지면서 언어표현이 늘어났어요.'
+      },
+      {
+        keywords:['가족','유전','형제','부모','가족력','유전병'],
+        label:'가족력 확인',
+        a:'아니요, 가족력은 없습니다.'
+      },
+      {
+        keywords:['치료','언어치료','교육','학원','복지관','치료 이력','재활','작업'],
+        label:'치료·교육 이력 확인 (언어치료, 인지치료 등)',
+        a:'학습지 교육이랑 태권도 학원에 다닌 경험이 있어요. 만 3세부터 지금까지 복지관이랑 개원 언어재활센터에서 주 2회씩 언어치료랑 인지치료를 받고 있어요. 4세쯤에는 작업치료도 받았어요.'
+      }
+    ],
+    observedInfo:`2. 진단 시 관찰된 결과 및 아동의 태도\n\n[아동의 태도]\n첫 만남에서 부끄럼이 많았으며, 얼굴을 가리고 목소리가 작았습니다. 첫 회기에는 아동이 더 편히 수행할 수 있는 공식 검사를 먼저 진행하고 이야기 검사로 마무리하였습니다. 2회기에는 아동이 검사자에게 익숙해졌을 때 일상생활 주제로 대화를 나누며 자발화를 수집한 후 언어문제해결력 검사 등을 실시하였습니다.\n\n[인지·사회성]\n선택적 주의집중, 정보의 기억과 인출의 어려움으로 과제 수행을 못하거나 지시 내용을 기억하지 못하는 모습이 관찰되었습니다. 발음의 문제로 학교생활과 교우 관계에 어려움이 있다는 내용을 부모 면담에서 전달받았습니다.`,
+    tests:{
+      '공식검사':{
+        'LSSC (학령기 아동 언어검사)':'전체언어지수 48(1%ile 미만), 수용 43(1%ile 미만), 표현 55(1%ile 미만)\n\n언어 이해: 상위개념 이해 환산점수 1점(-2SD), 비유문장 이해 5점\n일상어휘 이해 가능, 비친숙/추상 어휘에서 오류\n그림 자극 문항 정답률 58%\n\n언어 표현: 상의어 환산 2점(-2SD이하), 반의어 1점(-2SD이하), 동의어 6점(1~2SD)\n\n문법: 문법오류수정 1점(-2SD이하), 복문 산출 1점(-2SD이하)',
+        'REVT (수용·표현 어휘력)':'REVT-R 원점수 54(10%ile 이하)\nREVT-E 원점수 43(10%ile 미만)',
+        '구문의미이해력검사':'원점수 11점(1%ile 미만)\n이어진 문장·간단한 내포문 이해 가능\n사동문·비유적 표현 포함 시 오류',
+        '언어문제해결력검사':'원점수 9점(1%ile 미만)\n일상생활 관련 해결추론은 적절히 반응\n그 외 추론에 어려움',
+        'KOLRA (한국어읽기검사)':'듣기이해 표준점수 44점(1%ile 미만)\n읽기지수2 표준점수 32점(1%ile 미만)\n읽기언어지수2 표준점수 29점(1%ile 미만)\n해독 원점수 33점, 읽기이해 3점, 받아쓰기 20점(5%ile 미만)\n자소-음소 대응규칙 적용 가능, 복잡한 음절구조 및 음운규칙 낱말에서 빈번한 오류',
+        'U-TAP (조음·음운)':'낱말 수준 자음정확도 81.3%, 문장 수준 79%, 모음 100%\n오류 패턴: 주로 생략\n연구개음 > 비음 > 유음 > 종성 생략 순으로 오류율 높음'
+      },
+      '비공식검사':{
+        '자발화 분석 (15분, 일상생활 주제)':'NDW 142, NTW 289, TTR 0.49\nMLUw 4.04, MLUm 7.22\n50발화 중 24개 복문 산출\n주제유지 84%, 대화 후반부로 갈수록 주제이탈 많음\n질문과 관계없는 답 또는 문장 정확도 저하',
+        '개구리 이야기 회상 평가':'검사 시도하였으나 실시하지 못함',
+        '유창성 관찰':'자발화 상황에서 단어나 구의 일부를 반복하거나 수정하는 모습 관찰',
+        '부모 면담지':'읽기·쓰기는 어느 정도 가능하다고 보고'
+      }
+    },
+    stage3:{
+      지시문:'지적장애 아동의 특징과 언어평가 검사 결과를 참고로 하여, 장단기 치료 목표를 설정하여 보세요. 먼저, 첫 번째 장기목표와 단기목표를 설정해볼까요?',
+      미션:'대부분의 언어 하위 영역에서 또래 대비 심한 지체를 보이나, 학교 및 지역사회 생활에 도움이 될 언어·의사소통 기술 지원을 우선순위로 합니다.',
+      hint:'지적장애 아동은 언어 전반에 걸쳐 지체를 나타냅니다. 목표언어는 아동에게 유용한 것이어야 하며, 학교 및 지역사회 생활 맥락을 반영하고, 쉬운 것에서 어려운 것으로 난이도를 조절합니다.',
+      answer:`장기목표 1. 가정·학교·지역사회 어휘 80개 + 교과 어휘 100개를 80% 이상 이해하고 표현할 수 있다.\n단기목표 1-1. 가정·지역사회 어휘 40개 80% 이상\n단기목표 1-2. 학교생활 어휘 40개 80% 이상\n\n장기목표 2. 짧은 이야기를 읽고 사실이해·추론 질문에 연속 3회기 90% 이상 대답할 수 있다.\n단기목표 2-1. 사실이해·텍스트 연결 추론 90% 이상\n단기목표 2-2. 빠진 정보 추론·감정추론 90% 이상\n\n장기목표 3. 루틴화된 사회적 맥락을 이해하고 상황에 적합한 언어표현을 80% 이상 사용할 수 있다.\n단기목표 3-1. 학교생활 사회적 맥락 80% 이상\n단기목표 3-2. 지역사회생활 사회적 맥락 80% 이상\n\n장기목표 4. 복잡한 음절구조 및 음운규칙 적용 낱말을 90% 이상 읽을 수 있다.\n단기목표 4-1. 자소-음소일치형 낱말 90% 이상\n단기목표 4-2. 음운규칙 적용 낱말 90% 이상`,
+      weakness:'LSSC 전체언어지수 48(1%ile 미만)으로 모든 영역에서 심한 지체를 보이며, 그 중에서도 문법오류수정(1점, -2SD 이하), 복문 산출(1점), 듣기이해(표준점수 44점)가 가장 두드러진 약점 영역입니다.',
+      parentQ:'선생님, 저희 아이의 문제가 무엇인 것 같나요? 치료는 무엇을 우선적으로 계획 중이신지 자세하게 알려주세요.'
+    }
+  }
+];
+
+// Deep copy cases data for runtime editing
+let CASES = JSON.parse(JSON.stringify(CASES_DEFAULT));
+
+// ══════════════════════════════════════
+// APP STATE
+// ══════════════════════════════════════
+let S = {
+  user:{}, currentCase:null, stage:1,
+  stage1Count:0,
+  stage1MissionDone:[false,false,false,false],
+  stage2Unlocked:false, stage3Unlocked:false,
+  messages:{1:[],2:[],3:[]},
+  memos:{1:'',2:'',3:''},
+  goalSets:[],
+  parentDone:false, reportDone:false,
+  apiKey:'',
+  isLoading:false,
+  editingCaseId:null
+};
+
+// ══════════════════════════════════════
+// INIT
+// ══════════════════════════════════════
+(function init(){
+  const sel = document.getElementById('inp-career');
+  for(let i=0;i<=24;i++){
+    const opt = document.createElement('option');
+    opt.value=i; opt.textContent=i===0?'0개월':i+'개월';
+    sel.appendChild(opt);
+  }
+})();
+
+// ══════════════════════════════════════
+// SCREEN
+// ══════════════════════════════════════
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ══════════════════════════════════════
+// LOGIN
+// ══════════════════════════════════════
+function doLogin(){
+  const name=document.getElementById('inp-name').value.trim();
+  const org=document.getElementById('inp-org').value.trim();
+  const qual=document.getElementById('inp-qual').value;
+  const career=document.getElementById('inp-career').value;
+  const apikey=document.getElementById('inp-apikey').value.trim();
+  if(!name||!org||!qual||career===''||!apikey){alert('모든 항목을 입력해주세요.');return;}
+  S.user={name,org,qual,career,apikey};
+  S.apiKey=apikey;
+  document.getElementById('user-badge').textContent=`${name} · ${qual} · ${career}개월`;
+  renderCaseList();
+  showScreen('screen-cases');
+}
+
+// ══════════════════════════════════════
+// CASE LIST
+// ══════════════════════════════════════
+function renderCaseList(){
+  const el=document.getElementById('case-list-items');
+  el.innerHTML='';
+  CASES.forEach(c=>{
+    const div=document.createElement('div');
+    div.className='case-card';
+    div.innerHTML=`
+      <div class="case-card-top">
+        <span class="case-tag ${c.tagClass}">${c.tag}</span>
+        <span class="case-card-name">${c.name} (${c.age}, ${c.gender})</span>
+        <button class="btn-edit-case" onclick="event.stopPropagation();openEditCase(${c.id})">✏️ 편집</button>
+      </div>
+      <div class="case-card-desc">${c.desc}</div>
+      <div class="case-card-stages">
+        <span class="stage-chip" style="background:var(--stage1-l);color:var(--stage1);border-color:var(--stage1)">1단계: 부모 면담</span>
+        <span class="stage-chip" style="background:var(--stage2-l);color:var(--stage2);border-color:var(--stage2)">2단계: 검사 결과</span>
+        <span class="stage-chip" style="background:var(--stage3-l);color:var(--stage3);border-color:var(--stage3)">3단계: 치료 목표</span>
+      </div>`;
+    div.onclick=()=>openCase(c);
+    el.appendChild(div);
+  });
+}
+
+// ══════════════════════════════════════
+// CASE EDIT MODAL
+// ══════════════════════════════════════
+function openEditCase(id){
+  const c=CASES.find(x=>x.id===id);
+  if(!c)return;
+  S.editingCaseId=id;
+  document.getElementById('modal-edit-title').textContent=`편집: ${c.name} (${c.tag})`;
+  const body=document.getElementById('modal-edit-body');
+  body.innerHTML=`
+    <div class="case-edit-section">
+      <label>1단계 학습목표 (학습자에게 표시)</label>
+      <textarea id="edit-stage1goal" rows="2">배경정보 및 주호소 파악\n\n부모 면담을 통해 아동의 발달 이력과 주요 호소 문제를 파악합니다.</textarea>
+    </div>
+    <div class="case-edit-section">
+      <label>1단계 미션 힌트 (미션 가이드에 표시)</label>
+      <textarea id="edit-missions" rows="6">${c.questions.map(q=>q.label).join('\n')}</textarea>
+    </div>
+    <div class="case-edit-section">
+      <label>2단계 학습목표</label>
+      <textarea id="edit-stage2goal" rows="2">실시한 검사 및 검사 결과\n\n각 검사 버튼을 클릭하여 아동의 검사 결과를 확인하고 지체 영역을 파악해보세요.</textarea>
+    </div>
+    <div class="case-edit-section">
+      <label>3단계 과제 지시문 (챗봇 첫 발화)</label>
+      <textarea id="edit-stage3inst" rows="3">${c.stage3.지시문}</textarea>
+    </div>
+    <div class="case-edit-section">
+      <label>3단계 미션 힌트</label>
+      <textarea id="edit-stage3mission" rows="4">${c.stage3.미션}</textarea>
+    </div>
+    <div class="case-edit-section">
+      <label>3단계 SOS 전문가 힌트</label>
+      <textarea id="edit-stage3hint" rows="3">${c.stage3.hint}</textarea>
+    </div>
+    <div class="case-edit-section">
+      <label>3단계 전문가 정답 (보고서 생성 시 참조)</label>
+      <textarea id="edit-stage3answer" rows="8">${c.stage3.answer}</textarea>
+    </div>
+    <div class="case-edit-section">
+      <label>3단계 약점 영역 요약</label>
+      <textarea id="edit-stage3weakness" rows="3">${c.stage3.weakness}</textarea>
+    </div>
+    <div class="case-edit-section">
+      <label>3단계 부모 질문 (고정)</label>
+      <textarea id="edit-stage3parentq" rows="2">${c.stage3.parentQ}</textarea>
+    </div>`;
+  document.getElementById('modal-edit').classList.remove('hidden');
+}
+
+function saveEdit(){
+  const id=S.editingCaseId;
+  const c=CASES.find(x=>x.id===id);
+  if(!c)return;
+  // Update mission labels from textarea
+  const missionLines=document.getElementById('edit-missions').value.trim().split('\n').filter(Boolean);
+  missionLines.forEach((line,i)=>{ if(c.questions[i]) c.questions[i].label=line; });
+  c.stage3.지시문=document.getElementById('edit-stage3inst').value.trim();
+  c.stage3.미션=document.getElementById('edit-stage3mission').value.trim();
+  c.stage3.hint=document.getElementById('edit-stage3hint').value.trim();
+  c.stage3.answer=document.getElementById('edit-stage3answer').value.trim();
+  c.stage3.weakness=document.getElementById('edit-stage3weakness').value.trim();
+  c.stage3.parentQ=document.getElementById('edit-stage3parentq').value.trim();
+  closeModal('modal-edit');
+  renderCaseList();
+}
+
+// ══════════════════════════════════════
+// OPEN CASE
+// ══════════════════════════════════════
+function openCase(c){
+  S.currentCase=c;
+  S.stage=1;
+  S.stage1Count=0;
+  S.stage1MissionDone=[false,false,false,false];
+  S.stage2Unlocked=false;
+  S.stage3Unlocked=false;
+  S.messages={1:[],2:[],3:[]};
+  S.memos={1:'',2:'',3:''};
+  S.goalSets=[];
+  S.parentDone=false;
+  S.reportDone=false;
+  S.isLoading=false;
+
+  document.getElementById('chat-case-title').textContent=`Core 사례 ${c.id} · ${c.name} (${c.age}, ${c.gender})`;
+  document.getElementById('memo-box').value='';
+
+  document.querySelectorAll('.stage-tab').forEach(t=>{
+    t.classList.remove('active','locked','unlocked');
+    if(t.dataset.stage==='1') t.classList.add('active');
+    else t.classList.add('locked');
+  });
+
+  showScreen('screen-chat');
+  initStage1(false);
+}
+
+function goBack(){
+  S.memos[S.stage]=document.getElementById('memo-box').value;
+  showScreen('screen-cases');
+}
+
+// ══════════════════════════════════════
+// STAGE SWITCHING
+// ══════════════════════════════════════
+function handleStageTabClick(n){
+  const tab=document.querySelector(`.stage-tab[data-stage="${n}"]`);
+  if(tab.classList.contains('locked')){
+    if(n===2) alert('1단계 미션을 완료해야 2단계로 이동할 수 있습니다. (최소 4번 질문 필요)');
+    else if(n===3) alert('2단계를 먼저 확인해야 합니다.');
+    return;
+  }
+  switchStage(n);
+}
+
+function switchStage(n){
+  S.memos[S.stage]=document.getElementById('memo-box').value;
+  S.stage=n;
+  document.querySelectorAll('.stage-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelector(`.stage-tab[data-stage="${n}"]`).classList.add('active');
+  document.getElementById('memo-box').value=S.memos[n]||'';
+  if(n===1) initStage1(true);
+  else if(n===2) initStage2(true);
+  else if(n===3) initStage3(true);
+}
+
+function unlockTab(n){
+  const tab=document.querySelector(`.stage-tab[data-stage="${n}"]`);
+  if(tab){tab.classList.remove('locked');tab.classList.add('unlocked');}
+}
+
+function goNextStage(){
+  const next=S.stage+1;
+  if(next>3) return;
+  switchStage(next);
+}
+
+// ══════════════════════════════════════
+// STAGE 1
+// ══════════════════════════════════════
+function initStage1(restore=false){
+  document.getElementById('stage-goal-text').textContent='배경정보 및 주호소 파악\n\n부모 면담을 통해 아동의 발달 이력과 주요 호소 문제를 파악합니다.';
+  document.getElementById('test-list-section').style.display='none';
+  document.getElementById('stage3-sidebar-section').style.display='none';
+  document.getElementById('goal-wrap').style.display='none';
+  document.getElementById('chat-input-area').style.display='flex';
+  document.getElementById('chat-input').placeholder='부모님께 질문하세요...';
+  document.getElementById('btn-sos').style.display='inline-block';
+  document.getElementById('stage-next-btn-wrap').style.display=S.stage1Count>=4?'block':'none';
+
+  if(!restore){
+    const c=S.currentCase;
+    addMsg(1,'system',`[주어진 정보]\n${c.givenInfo}\n\n위 정보를 확인하고, 아동의 발달 이력을 파악하기 위한 질문을 부모님께 던져보세요. 우측 미션 가이드의 키워드를 참고하세요.`);
+  }
+  renderMissions1();
+  renderMessages(1);
+}
+
+function renderMissions1(){
+  const c=S.currentCase;
+  const done=S.stage1MissionDone;
+  let html='';
+  c.questions.forEach((q,i)=>{
+    html+=`<div class="mission-item ${done[i]?'done':''}">
+      <span class="mission-num ${done[i]?'done':''}">${done[i]?'✓':(i+1)}</span>
+      <span>${q.label}</span>
+    </div>`;
+  });
+  document.getElementById('mission-list').innerHTML=html;
+  const cnt=done.filter(Boolean).length;
+  document.getElementById('mission-progress').style.width=(cnt/4*100)+'%';
+  document.getElementById('mission-progress').style.background='var(--stage1)';
+}
+
+// Question matching
+function matchQuestion(userText){
+  const c=S.currentCase;
+  const lower=userText.toLowerCase();
+  let bestIdx=-1, bestScore=0;
+  c.questions.forEach((q,i)=>{
+    let score=0;
+    q.keywords.forEach(kw=>{ if(lower.includes(kw)) score++; });
+    if(score>bestScore){bestScore=score;bestIdx=i;}
+  });
+  if(bestScore===0){
+    const unanswered=c.questions.findIndex((_,i)=>!S.stage1MissionDone[i]);
+    return {idx:unanswered>=0?unanswered:0, matched:false};
+  }
+  return {idx:bestIdx, matched:true};
+}
+
+// ══════════════════════════════════════
+// STAGE 2
+// ══════════════════════════════════════
+function initStage2(restore=false){
+  document.getElementById('stage-goal-text').textContent='실시한 검사 및 검사 결과\n\n각 검사 버튼을 클릭하여 아동의 검사 결과를 확인하고 지체 영역을 파악해보세요.';
+  document.getElementById('test-list-section').style.display='block';
+  document.getElementById('stage3-sidebar-section').style.display='none';
+  document.getElementById('goal-wrap').style.display='none';
+  document.getElementById('chat-input-area').style.display='none';
+  buildTestButtons();
+  document.getElementById('mission-list').innerHTML=`<div class="mission-item"><span class="mission-num">→</span><span>각 검사 버튼을 클릭하여 결과를 확인하세요.</span></div>`;
+  document.getElementById('mission-progress').style.width='100%';
+  document.getElementById('mission-progress').style.background='var(--stage2)';
+  document.getElementById('stage-next-btn-wrap').style.display='block';
+  if(!restore){
+    addMsg(2,'system','2단계입니다. 좌측 검사 버튼을 클릭하여 각 검사 결과를 상세히 확인하세요. 충분히 검토한 후 3단계로 넘어가세요.');
+  }
+  renderMessages(2);
+  S.stage2Unlocked=true;
+  unlockTab(3);
+}
+
+function buildTestButtons(){
+  const c=S.currentCase;
+  const wrap=document.getElementById('test-buttons');
+  wrap.innerHTML='';
+  Object.entries(c.tests).forEach(([cat,tests])=>{
+    if(Object.keys(tests).length===0) return;
+    const catEl=document.createElement('div');
+    catEl.className='test-category-label';
+    catEl.textContent=cat;
+    wrap.appendChild(catEl);
+    Object.entries(tests).forEach(([name,result])=>{
+      const btn=document.createElement('button');
+      btn.className='test-btn';
+      btn.textContent=name;
+      btn.onclick=()=>{
+        document.querySelectorAll('.test-btn').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        showTestResult(name,result);
+      };
+      wrap.appendChild(btn);
+    });
+  });
+}
+
+function showTestResult(name,result){
+  const msgs=S.messages[2];
+  const idx=msgs.findIndex(m=>m.type==='testresult'&&m.testName===name);
+  if(idx>=0) msgs.splice(idx,1);
+  msgs.push({type:'testresult',testName:name,content:result});
+  renderMessages(2);
+}
+
+// ══════════════════════════════════════
+// STAGE 3
+// ══════════════════════════════════════
+function initStage3(restore=false){
+  const c=S.currentCase;
+  document.getElementById('stage-goal-text').textContent='장단기 치료 계획의 설정\n\n검사 결과를 바탕으로 장기목표와 단기목표를 설정하세요.';
+  document.getElementById('test-list-section').style.display='none';
+  document.getElementById('stage3-sidebar-section').style.display='block';
+  document.getElementById('stage3-hint-text').textContent=c.stage3.미션;
+  document.getElementById('stage-next-btn-wrap').style.display='none';
+
+  document.getElementById('mission-list').innerHTML=`
+    <div class="mission-item"><span class="mission-num">1</span><span>장기목표부터 자유롭게 입력하세요.</span></div>
+    <div class="mission-item"><span class="mission-num">2</span><span>모든 목표 입력 후 보고서를 생성하세요.</span></div>
+    <div class="mission-item"><span class="mission-num">3</span><span>보고서 확인 후 부모 상담을 진행하세요.</span></div>`;
+  document.getElementById('mission-progress').style.width='33%';
+  document.getElementById('mission-progress').style.background='var(--stage3)';
+
+  if(S.reportDone){
+    document.getElementById('goal-wrap').style.display='none';
+    document.getElementById('chat-input-area').style.display=S.parentDone?'none':'flex';
+    document.getElementById('chat-input').placeholder='치료 계획을 바탕으로 부모님께 설명해주세요...';
+    document.getElementById('btn-sos').style.display='none';
+  } else {
+    document.getElementById('goal-wrap').style.display='block';
+    document.getElementById('chat-input-area').style.display='none';
+    document.getElementById('active-goal-input').style.display='block';
+    document.getElementById('btn-sos').style.display='inline-block';
+  }
+
+  if(!restore){
+    addMsg(3,'bot',c.stage3.지시문);
+  }
+  renderMessages(3);
+  renderSubmittedGoals();
+}
+
+// ══════════════════════════════════════
+// MESSAGE SYSTEM
+// ══════════════════════════════════════
+function addMsg(stage,type,content,extra={}){
+  S.messages[stage].push({type,content,...extra});
+}
+
+function renderMessages(stage){
+  const el=document.getElementById('chat-messages');
+  el.innerHTML='';
+  S.messages[stage].forEach(m=>{
+    if(m.type==='testresult'){
+      const wrap=document.createElement('div');
+      wrap.className='msg-test-result-wrap';
+      wrap.innerHTML=`<div class="msg-test-result-title">[${m.testName}] 검사 결과</div><div class="msg-test-result">${escHtml(m.content)}</div>`;
+      el.appendChild(wrap);
+      return;
+    }
+    if(m.type==='info'){
+      const box=document.createElement('div');
+      box.className='msg-info-box';
+      box.textContent=m.content;
+      el.appendChild(box);
+      return;
+    }
+    const wrap=document.createElement('div');
+    const cls=m.type==='system'?'system':m.type==='sos'?'sos':m.type==='user'?'user':m.type==='parent'?'parent':'bot';
+    wrap.className=`msg ${cls}`;
+    if(m.type!=='system'){
+      const label=document.createElement('div');
+      label.className='msg-label';
+      label.textContent=m.type==='user'?S.user.name:m.type==='sos'?'🆘 숙련된 언어재활사':m.type==='parent'?'보호자':'시스템';
+      wrap.appendChild(label);
+    }
+    const bubble=document.createElement('div');
+    bubble.className='msg-bubble';
+    if(m._loading){
+      bubble.innerHTML=`<div class="loading-dots"><span></span><span></span><span></span></div>`;
+    } else {
+      bubble.textContent=m.content;
+    }
+    wrap.appendChild(bubble);
+    el.appendChild(wrap);
+  });
+  el.scrollTop=el.scrollHeight;
+}
+
+function escHtml(str){
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function addLoadingMsg(stage){
+  S.messages[stage].push({type:'bot',content:'',_loading:true});
+  renderMessages(stage);
+}
+function removeLoadingMsg(stage){
+  const idx=S.messages[stage].findIndex(m=>m._loading);
+  if(idx>=0) S.messages[stage].splice(idx,1);
+}
+
+// ══════════════════════════════════════
+// SEND MESSAGE
+// ══════════════════════════════════════
+async function sendMessage(){
+  if(S.isLoading) return;
+  const input=document.getElementById('chat-input');
+  const text=input.value.trim();
+  if(!text) return;
+  input.value='';
+  autoResize(input);
+  const c=S.currentCase;
+
+  // STAGE 1
+  if(S.stage===1){
+    addMsg(1,'user',text);
+    renderMessages(1);
+    const {idx,matched}=matchQuestion(text);
+    S.isLoading=true; setLoading(true);
+    addLoadingMsg(1);
+
+    let prompt;
+    if(!S.stage1MissionDone[idx] || !matched){
+      if(!S.stage1MissionDone[idx]) S.stage1MissionDone[idx]=true, S.stage1Count++;
+      const refAnswer=c.questions[idx]?c.questions[idx].a:'';
+      prompt=buildParentPrompt(c,text,refAnswer);
+    } else {
+      // Already answered this one, try to find unanswered
+      const unanswered=c.questions.findIndex((_,i)=>!S.stage1MissionDone[i]);
+      const refAnswer=unanswered>=0?c.questions[unanswered].a:'';
+      if(unanswered>=0){
+        S.stage1MissionDone[unanswered]=true; S.stage1Count++;
+        prompt=buildParentPrompt(c,text,refAnswer);
+      } else {
+        prompt=`당신은 ${c.name} 아동(${c.age}, ${c.gender}, ${c.tag})의 부모입니다.\n배경정보: ${c.givenInfo}\n\n언어재활사가 "${text}"라고 질문했습니다.\n이 내용이 배경정보에 없다면 "그 부분은 잘 기억이 안 나네요."라고 답하세요.\n있다면 구어체로 200자 이내로 답변하세요. 기호 없이 순수 텍스트만 사용하세요.`;
+      }
+    }
+
+    const resp=await callGemini(prompt);
+    removeLoadingMsg(1);
+    addMsg(1,'parent',resp);
+    S.isLoading=false; setLoading(false);
+    renderMissions1();
+
+    if(S.stage1Count>=4&&!document.getElementById('stage-next-btn-wrap').querySelector('.btn-next-stage')){
+      // already rendered
+    }
+    if(S.stage1Count>=4){
+      const alreadyUnlocked=!document.querySelector(`.stage-tab[data-stage="2"]`).classList.contains('locked');
+      if(!alreadyUnlocked){
+        addMsg(1,'system','미션 4개를 모두 완료하였습니다! 아래에서 진단 시 관찰 내용을 확인한 후 2단계로 이동하세요.');
+        addMsg(1,'info',c.observedInfo);
+        addMsg(1,'system','관찰 결과를 충분히 확인한 후, 상단 [2단계: 검사 결과] 탭을 클릭하여 이동하세요.');
+        unlockTab(2);
+        document.getElementById('stage-next-btn-wrap').style.display='block';
+      }
+    }
+    renderMessages(1);
+  }
+
+  // STAGE 3 parent Q
+  else if(S.stage===3&&S.reportDone&&!S.parentDone){
+    addMsg(3,'user',text);
+    renderMessages(3);
+    S.isLoading=true; setLoading(true);
+    addLoadingMsg(3);
+    const prompt=`당신은 ${c.name} 아동의 부모입니다. (진단: ${c.tag})\n언어재활사가 치료 계획에 대해 이렇게 설명했습니다: "${text}"\n부모로서 안도하며 감사인사로 자연스럽게 세션을 마무리하는 구어체 발화를 100자 이내로 해주세요. 기호 없이 순수 텍스트만 사용하세요.`;
+    const resp=await callGemini(prompt);
+    removeLoadingMsg(3);
+    addMsg(3,'parent',resp);
+    S.parentDone=true;
+    addMsg(3,'system','학습 세션이 완료되었습니다. 수고하셨습니다!');
+    document.getElementById('chat-input-area').style.display='none';
+    document.getElementById('mission-progress').style.width='100%';
+    S.isLoading=false; setLoading(false);
+    renderMessages(3);
+  }
+}
+
+function buildParentPrompt(c,userQ,refAnswer){
+  return `당신은 ${c.name} 아동(${c.age}, ${c.gender}, ${c.tag})의 부모입니다.
+배경정보: ${c.givenInfo}
+언어재활사가 "${userQ}"라고 질문했습니다.
+다음 참고 정보를 바탕으로 부모 구어체로 자연스럽게 답변하세요:
+${refAnswer}
+
+규칙:
+- 반드시 한국어 구어체로 ("우리 아이가...", "그랬던 것 같아요" 등)
+- 250자 이내
+- 주어진 정보에만 기반할 것
+- 마크다운 기호(**, ##, *) 사용 절대 금지
+- 완전한 종결어미로 문장을 끝낼 것
+- 제3자 시점 설명 금지`;
+}
+
+// ══════════════════════════════════════
+// SOS
+// ══════════════════════════════════════
+async function doSOS(){
+  if(S.isLoading) return;
+  const c=S.currentCase;
+  const stage=S.stage;
+  let prompt='';
+
+  if(stage===1){
+    const remaining=c.questions.filter((_,i)=>!S.stage1MissionDone[i]).map(q=>q.label);
+    prompt=`당신은 숙련된 언어재활사입니다. 초보 언어재활사가 ${c.name} 아동(${c.tag}, ${c.age})의 초기 부모 면담을 진행 중입니다.
+
+현재 완료된 미션: ${S.stage1Count}/4개
+아직 확인하지 못한 항목: ${remaining.length>0?remaining.join(', '):'없음'}
+
+아직 확인하지 못한 항목을 중심으로 어떤 질문을 던지면 좋을지 300자 이내로 간결하게 조언해주세요. 마크다운 기호(**, ##, *) 사용 금지. 완전한 문장으로 끝내세요.`;
+  } else if(stage===3){
+    prompt=`당신은 숙련된 언어재활사입니다. 초보 언어재활사가 ${c.name} 아동(${c.tag}, ${c.age})의 치료 목표를 설정 중입니다.
+
+전문가 정답 예시:
+${c.stage3.answer}
+
+힌트: ${c.stage3.hint}
+아동 약점: ${c.stage3.weakness}
+
+위 근거만 바탕으로 300자 이내로 간결하게 조언해주세요. 마크다운 기호(**, ##, *) 사용 금지. 완전한 문장으로 끝내세요.`;
+  } else { return; }
+
+  S.isLoading=true; setLoading(true);
+  addLoadingMsg(stage);
+  const resp=await callGemini(prompt);
+  removeLoadingMsg(stage);
+  addMsg(stage,'sos',resp);
+  S.isLoading=false; setLoading(false);
+  renderMessages(stage);
+}
+
+// ══════════════════════════════════════
+// STAGE 3 GOALS
+// ══════════════════════════════════════
+function addShortGoal(){
+  const list=document.getElementById('short-goals-list');
+  const row=document.createElement('div');
+  row.className='short-goal-row';
+  row.innerHTML=`<input placeholder="단기목표 입력..."><button class="btn-rm" onclick="this.parentElement.remove()">×</button>`;
+  list.appendChild(row);
+}
+
+function submitGoalSet(){
+  const longGoal=document.getElementById('inp-long-goal').value.trim();
+  if(!longGoal){alert('장기목표를 입력하세요.');return;}
+  const shortInputs=document.querySelectorAll('#short-goals-list .short-goal-row input');
+  const shorts=Array.from(shortInputs).map(i=>i.value.trim()).filter(Boolean);
+  S.goalSets.push({long:longGoal,shorts});
+  document.getElementById('inp-long-goal').value='';
+  document.getElementById('short-goals-list').innerHTML='';
+  renderSubmittedGoals();
+  const n=S.goalSets.length;
+  const preview=`[장기목표 ${n}] ${longGoal}${shorts.length?'\n'+shorts.map((s,i)=>`  단기목표 ${n}-${i+1}. ${s}`).join('\n'):''}`;
+  addMsg(3,'user',preview);
+  renderMessages(3);
+}
+
+function renderSubmittedGoals(){
+  const el=document.getElementById('submitted-goals');
+  if(!S.goalSets.length){el.innerHTML='';return;}
+  let html='';
+  S.goalSets.forEach((g,i)=>{
+    html+=`<div class="goal-set-item">
+      <div class="goal-long-label">장기목표 ${i+1}. ${escHtml(g.long)}</div>
+      ${g.shorts.map((s,j)=>`<div class="goal-short-label">단기목표 ${i+1}-${j+1}. ${escHtml(s)}</div>`).join('')}
+    </div>`;
+  });
+  el.innerHTML=html;
+}
+
+async function finishAllGoals(){
+  if(!S.goalSets.length){alert('최소 하나의 목표를 입력해주세요.');return;}
+  if(S.isLoading) return;
+  const c=S.currentCase;
+  const userGoals=S.goalSets.map((g,i)=>
+    `장기목표 ${i+1}: ${g.long}\n${g.shorts.map((s,j)=>`  단기목표 ${i+1}-${j+1}: ${s}`).join('\n')}`
+  ).join('\n\n');
+
+  const prompt=`당신은 숙련된 언어재활사(전문가 페르소나)입니다.
+
+아동 정보: ${c.name} (${c.tag}, ${c.age})
+
+[학습자가 작성한 치료 목표]
+${userGoals}
+
+[전문가 정답 예시]
+${c.stage3.answer}
+
+[아동의 약점 영역]
+${c.stage3.weakness}
+
+다음 4가지를 포함한 치료 목표 점검 보고서를 작성해주세요:
+1. 학습자 목표의 잘된 점
+2. 부족한 부분 및 보충 제언
+3. 아동의 약점 언어 영역을 학습자가 정확히 파악했는지 여부
+4. 전문가 정답 예시 전체 제시
+
+600자 이내, 마크다운 기호(**, ##, *) 절대 사용 금지, 완전한 문장으로 끝내세요.`;
+
+  S.isLoading=true; setLoading(true);
+  addMsg(3,'system','치료 목표 점검 보고서를 생성하고 있습니다...');
+  renderMessages(3);
+
+  const report=await callGemini(prompt);
+
+  const msgs=S.messages[3];
+  const gIdx=msgs.findIndex(m=>m.content==='치료 목표 점검 보고서를 생성하고 있습니다...');
+  if(gIdx>=0) msgs.splice(gIdx,1);
+
+  addMsg(3,'system',`[치료 목표 점검 보고서]\n\n${report}`);
+  S.reportDone=true;
+  document.getElementById('active-goal-input').style.display='none';
+
+  addMsg(3,'info',`[부모 질문]\n${c.stage3.parentQ}`);
+  document.getElementById('chat-input-area').style.display='flex';
+  document.getElementById('chat-input').placeholder='치료 계획을 바탕으로 부모님께 설명해주세요...';
+  document.getElementById('btn-sos').style.display='none';
+
+  document.getElementById('mission-progress').style.width='66%';
+  S.isLoading=false; setLoading(false);
+  renderMessages(3);
+}
+
+// ══════════════════════════════════════
+// GEMINI API
+// ══════════════════════════════════════
+async function callGemini(prompt){
+  const key=S.apiKey;
+  const endpoints=[
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${key}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${key}`,
+  ];
+  const body={
+    contents:[{parts:[{text:prompt}]}],
+    generationConfig:{maxOutputTokens:900,temperature:0.7}
+  };
+  for(const url of endpoints){
+    try{
+      const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      const data=await res.json();
+      if(data.candidates&&data.candidates[0]&&data.candidates[0].content){
+        return data.candidates[0].content.parts[0].text
+          .replace(/\*\*/g,'').replace(/#{1,6}\s/g,'').replace(/\*/g,'').trim();
+      }
+      const code=data.error?.code;
+      if(code===404||code===400) continue;
+      if(data.error) return `[API 오류: ${data.error.message}]`;
+    }catch(e){ continue; }
+  }
+  return '[API 호출 실패. API 키와 네트워크 연결을 확인해주세요.]';
+}
+
+// ══════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════
+function setLoading(v){
+  document.getElementById('btn-send').disabled=v;
+  document.getElementById('btn-sos').disabled=v;
+}
+function handleKey(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}
+}
+function autoResize(el){
+  el.style.height='auto';
+  el.style.height=Math.min(el.scrollHeight,120)+'px';
+}
+function closeModal(id){
+  document.getElementById(id).classList.add('hidden');
+}
+function openModal(title,body){
+  document.getElementById('modal-info-title').textContent=title;
+  document.getElementById('modal-info-body').textContent=body;
+  document.getElementById('modal-info').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
